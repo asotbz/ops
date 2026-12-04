@@ -69,6 +69,38 @@ _Avoid_: Player, streamer
 A part a Service plays in getting media into a Library: Requester, Downloader, Organizer, or Media Server. A Service may hold several Roles (Fuzzbin is the Requester, Downloader and Organizer for Music Videos), and gets only the storage access its Roles need.
 _Avoid_: Type, kind
 
+## Live TV
+
+**Provider**:
+A paid third party that supplies live TV under one subscription, with its own connection limit and expiry. It is an External Dependency. A Service we run that also feeds Channels (ErsatzTV) is never a Provider.
+_Avoid_: Source, upstream, M3U (the format, not the party)
+
+**Channel**:
+What a viewer tunes to: a number and name in the guide, played from its Sources in ranked order.
+_Avoid_: Stream, station
+
+**Source**:
+One Provider's feed that can play a Channel, ranked within that Channel. When the playing Source fails, the Channel fails over to the next one.
+_Avoid_: Stream (that is the playback in progress), link, URL
+
+**Primary**:
+A Channel's first-ranked Source, which it plays unless that Source fails.
+_Avoid_: Main stream, default
+
+**Unsourced Channel**:
+A Channel with no Sources, which cannot play at all.
+
+**Single-Provider Channel**:
+A Channel whose Sources all come from one Provider, so that Provider failing takes the Channel off the air.
+
+**Event**:
+A one-off broadcast at a set time, such as a game or a fight. It is carried on one or more Channels: a Channel published only for it, or regular Channels that air it in their schedule.
+_Avoid_: Show, program (those recur), PPV (one kind of Event)
+
+**Guide Source**:
+A supplier of program-guide data for Channels, either a Provider or a free third party. It is an External Dependency. Without it a Channel still plays, but viewers cannot see what is on.
+_Avoid_: EPG (the format, not the supplier)
+
 ## Custom code
 
 **Custom Component**:
@@ -137,7 +169,11 @@ A notification that demands attention now, delivered to a phone.
 _Avoid_: Alert (too broad), ping
 
 **Digest**:
-A lower-urgency notification delivered to a chat channel for review at leisure.
+A lower-urgency notification delivered to a chat channel for review at leisure, sent when something goes wrong.
+
+**Reliability Report**:
+A scheduled summary of how reliable a Service and its External Dependencies were over a period: the data first, then the actions it suggests. It goes to the same chat channel as the Digest, but it is sent because the period ended, not because something went wrong.
+_Avoid_: Digest (that one reacts to failures), weekly digest, status report
 
 **Heartbeat**:
 A continuous "still alive" signal sent off-Host, whose absence is itself the alarm.
