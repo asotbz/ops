@@ -437,3 +437,28 @@ groups:
         annotations:
           summary: "Dispatcharr channel {{ $labels.channel_name }} is running at {{ printf \"%.2f\" $value }}x real time"
           description: "Channel {{ $labels.channel_number }} ({{ $labels.channel_name }}) has been under 0.95x real time for 5 minutes; viewers are likely buffering."
+
+      # The weekly Reliability Report (#375) from dispatcharr-reliability, which sends it at once on a
+      # first start with no history, so a missing timestamp past an hour means it never succeeded.
+      - alert: DispatcharrReliabilityReportOverdue
+        expr: |
+          time() - max(last_over_time(dispatcharr_reliability_last_report_timestamp_seconds[8d])) > 8 * 86400
+            or absent_over_time(dispatcharr_reliability_last_report_timestamp_seconds[8d])
+        for: 1h
+        labels:
+          tier: warning
+          stack: monitoring
+        annotations:
+          summary: No Live TV Reliability Report in over 8 days
+          description: "dispatcharr-reliability has not sent a Reliability Report to Discord in over 8 days; its log says why."
+
+      # It retries every 15 minutes; four failures in a row is not a blip.
+      - alert: DispatcharrReliabilityReportFailed
+        expr: max(dispatcharr_reliability_last_report_success) == 0
+        for: 1h
+        labels:
+          tier: warning
+          stack: monitoring
+        annotations:
+          summary: The Live TV Reliability Report is failing to send
+          description: "dispatcharr-reliability's attempts to send this week's Reliability Report have failed for an hour; its log names the error (Prometheus or Discord)."

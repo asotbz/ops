@@ -461,3 +461,56 @@ tests:
         exp_samples:
           - labels: '{alertname="TargetDown",tier="warning",stack="dispatcharr",job="dispatcharr"}'
             value: 1
+
+  - name: The Reliability Report is overdue 8 days after the last one and clears when one is sent
+    # Scraped every 4m here, under promtool's sample limit for the 8-day range; still inside the 5m lookback.
+    interval: 4m
+    input_series:
+      # Sent at time 0; the next one only at 194h (its value is when it was sent).
+      - series: dispatcharr_reliability_last_report_timestamp_seconds{job="dispatcharr-reliability"}
+        values: 0+0x2909 698400+0x15
+    promql_expr_test:
+      - expr: &report_overdue sum by (alertname, tier, stack) (ALERTS{alertname="DispatcharrReliabilityReportOverdue",alertstate="firing"})
+        eval_time: 192h30m
+        exp_samples: []
+      - expr: *report_overdue
+        eval_time: 193h30m
+        exp_samples:
+          - labels: '{alertname="DispatcharrReliabilityReportOverdue",tier="warning",stack="monitoring"}'
+            value: 1
+      - expr: *report_overdue
+        eval_time: 194h30m
+        exp_samples: []
+
+  - name: A Reliability Report that was never sent is overdue after an hour
+    interval: 1m
+    input_series:
+      - series: up{job="dispatcharr-reliability"}
+        values: 1+0x90
+    promql_expr_test:
+      - expr: sum by (alertname, tier, stack) (ALERTS{alertname="DispatcharrReliabilityReportOverdue",alertstate="firing"})
+        eval_time: 30m
+        exp_samples: []
+      - expr: sum by (alertname, tier, stack) (ALERTS{alertname="DispatcharrReliabilityReportOverdue",alertstate="firing"})
+        eval_time: 70m
+        exp_samples:
+          - labels: '{alertname="DispatcharrReliabilityReportOverdue",tier="warning",stack="monitoring"}'
+            value: 1
+
+  - name: A Reliability Report failing for an hour alerts and clears on success
+    interval: 1m
+    input_series:
+      - series: dispatcharr_reliability_last_report_success{job="dispatcharr-reliability"}
+        values: 0+0x70 1+0x10
+    promql_expr_test:
+      - expr: &report_failed sum by (alertname, tier, stack) (ALERTS{alertname="DispatcharrReliabilityReportFailed",alertstate="firing"})
+        eval_time: 50m
+        exp_samples: []
+      - expr: *report_failed
+        eval_time: 65m
+        exp_samples:
+          - labels: '{alertname="DispatcharrReliabilityReportFailed",tier="warning",stack="monitoring"}'
+            value: 1
+      - expr: *report_failed
+        eval_time: 75m
+        exp_samples: []

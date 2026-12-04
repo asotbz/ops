@@ -20,6 +20,7 @@ homeops_container_declared{stack="monitoring",service="blackbox-exporter",name="
 homeops_container_declared{stack="monitoring",service="cadvisor",name="cadvisor",tier="warning"} 1
 homeops_container_declared{stack="monitoring",service="container-health-exporter",name="container-health-exporter",tier="info"} 1
 homeops_container_declared{stack="monitoring",service="dependencies-render",name="dependencies-render",tier="warning"} 1
+homeops_container_declared{stack="monitoring",service="dispatcharr-reliability",name="dispatcharr-reliability",tier="warning"} 1
 homeops_container_declared{stack="monitoring",service="docker-socket-proxy",name="docker-socket-proxy",tier="warning"} 1
 homeops_container_declared{stack="monitoring",service="loki",name="loki",tier="warning"} 1
 homeops_container_declared{stack="monitoring",service="node-exporter",name="node-exporter",tier="warning"} 1

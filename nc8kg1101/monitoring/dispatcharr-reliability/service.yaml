@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/compose-spec/compose-spec/master/schema/compose-spec.json
+services:
+  dispatcharr-reliability:
+    # Live TV reliability (#375): Channel, Provider and Guide Source state from Dispatcharr's API,
+    # counters of the events Dispatcharr Connect pushes, and the weekly Reliability Report to the
+    # Digest's Discord channel. Its figures are the recording rules in
+    # ../prometheus/recording-rules.yml (dispatcharr_reliability).
+    # Source: components/dispatcharr-reliability in the Repo Tooling repo (ADR 0007).
+    extends:
+      file: ../../_baseline.yaml
+      service: baseline
+    image: ghcr.io/jbruns/dispatcharr-reliability:0.1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    container_name: dispatcharr-reliability
+    deploy:
+      resources:
+        limits:
+          # Initial allowance for a stdlib process holding one inventory snapshot; revisit after 30 days.
+          memory: 128M
+    read_only: true
+    healthcheck:
+      test: ["CMD", "/usr/bin/python3", "-m", "dispatcharr_reliability", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 5s
+    # DISPATCHARR_API_KEY (a standard-level user's) and WEBHOOK_SECRET (Connect's X-Webhook-Secret).
+    env_file: ./reliability.sops.env
+    environment:
+      DISPATCHARR_URL: http://dispatcharr:9191
+      PROMETHEUS_URL: http://prometheus:9090
+      PROMETHEUS_USERNAME: prometheus
+      PROMETHEUS_PASSWORD_FILE: /run/secrets/prometheus_password
+      DISCORD_WEBHOOK_FILE: /run/secrets/discord_webhook
+      # The Host's zone: the report covers Monday 00:00 to Sunday 24:00 and is sent Monday 08:00.
+      TZ: Etc/UTC
+    labels:
+      tier: warning
+      startup-order: "3"
+    secrets:
+      - prometheus_password
+      - discord_webhook
+    networks:
+      - default
+      # Reads Dispatcharr's API, and Dispatcharr's Connect posts its events here (ADR 0002).
+      - metrics
+
+# Stored encrypted in repo as <name>.sops.txt. The Discord webhook is the Digest's.
+secrets:
+  prometheus_password:
+    file: ../prometheus/prometheus_password.sops.txt
+  discord_webhook:
+    file: ../alertmanager/discord_webhook.sops.txt
