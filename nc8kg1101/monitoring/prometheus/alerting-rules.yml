@@ -447,7 +447,11 @@ groups:
       - alert: DispatcharrReliabilityReportOverdue
         expr: |
           time() - max(last_over_time(dispatcharr_reliability_last_report_timestamp_seconds[8d])) > 8 * 86400
-            or absent_over_time(dispatcharr_reliability_last_report_timestamp_seconds[8d])
+            or (
+              absent_over_time(dispatcharr_reliability_last_report_timestamp_seconds[8d])
+              # A new sidecar waits for its first scheduled send: overdue only once it has run 8 days.
+              and on () count(last_over_time(up{job="dispatcharr-reliability"}[1h] offset 8d)) > 0
+            )
         for: 1h
         labels:
           tier: warning

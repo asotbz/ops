@@ -109,7 +109,7 @@ groups:
 # watched. Summed at a one-minute step they are minutes (sum_over_time(rule[1w:1m])). Healthy is
 # watched, not buffering and not under 0.95x real time (DispatcharrChannelSlow's threshold); a
 # Channel whose stream profile reports no speed counts as not slow. On a backup is a Source other
-# than the Channel's first (stream_index > 0).
+# than the Channel's first (stream_index > 0); on its next Source is its second (stream_index == 1).
 - name: dispatcharr_reliability
   interval: 1m
   rules:
@@ -148,6 +148,16 @@ groups:
       )
   - record: channel:dispatcharr_healthy_on_backup:bool
     expr: channel:dispatcharr_healthy:bool * channel:dispatcharr_on_backup:bool
+  - record: channel:dispatcharr_on_next:bool
+    expr: |
+      channel:dispatcharr_watched:bool
+      * on (channel_uuid) group_left ()
+      (
+        max by (channel_uuid) (dispatcharr_stream_index{type="live"}) == bool 1
+        or on (channel_uuid) 0 * max by (channel_uuid) (dispatcharr_stream_metadata{type="live"})
+      )
+  - record: channel:dispatcharr_healthy_on_next:bool
+    expr: channel:dispatcharr_healthy:bool * channel:dispatcharr_on_next:bool
   # Connections in use over the limit, summed across an M3U account's limited profiles (max > 0);
   # an unlimited profile counts toward neither, and an account with no limited profile has no ratio.
   - record: provider:dispatcharr_connection_usage:ratio
