@@ -4,7 +4,8 @@ services:
     # Live TV reliability (#375): Channel, Provider and Guide Source state from Dispatcharr's API,
     # counters of the events Dispatcharr Connect pushes, and the weekly Reliability Report to the
     # Digest's Discord channel. Its figures are the recording rules in
-    # ../prometheus/recording-rules.yml (dispatcharr_reliability).
+    # ../../monitoring/prometheus/recording-rules.yml (dispatcharr_reliability). A sidecar here
+    # because it holds Dispatcharr's API key (ADR 0002).
     # Source: components/dispatcharr-reliability in the Repo Tooling repo (ADR 0007).
     extends:
       file: ../../_baseline.yaml
@@ -29,25 +30,29 @@ services:
     environment:
       DISPATCHARR_URL: http://dispatcharr:9191
       PROMETHEUS_URL: http://prometheus:9090
-      PROMETHEUS_USERNAME: prometheus
+      # Its own Prometheus login (basic_auth_users in ../../monitoring/prometheus/web.sops.yml).
+      PROMETHEUS_USERNAME: dispatcharr-reliability
       PROMETHEUS_PASSWORD_FILE: /run/secrets/prometheus_password
       DISCORD_WEBHOOK_FILE: /run/secrets/discord_webhook
       # The Host's zone: the report covers Monday 00:00 to Sunday 24:00 and is sent Monday 08:00.
       TZ: Etc/UTC
     labels:
+      # Alert Tier (GLOSSARY.md): critical | warning | info
       tier: warning
       startup-order: "3"
     secrets:
       - prometheus_password
       - discord_webhook
     networks:
+      # Reads Dispatcharr's API, and Dispatcharr's Connect posts its events here.
       - default
-      # Reads Dispatcharr's API, and Dispatcharr's Connect posts its events here (ADR 0002).
+      # Prometheus scrapes it (job dispatcharr-reliability), and it queries Prometheus (ADR 0002).
       - metrics
 
-# Stored encrypted in repo as <name>.sops.txt. The Discord webhook is the Digest's.
+# Stored encrypted in repo as <name>.sops.txt. The Discord webhook is a copy of the Digest's
+# (../../monitoring/alertmanager/discord_webhook.sops.txt); rotate both together.
 secrets:
   prometheus_password:
-    file: ../prometheus/prometheus_password.sops.txt
+    file: ./prometheus_password.sops.txt
   discord_webhook:
-    file: ../alertmanager/discord_webhook.sops.txt
+    file: ./discord_webhook.sops.txt

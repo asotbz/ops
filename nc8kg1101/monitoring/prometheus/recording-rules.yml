@@ -123,7 +123,7 @@ groups:
       channel:dispatcharr_watched:bool
       * on (channel_uuid) group_left ()
       (
-        max by (channel_uuid) (dispatcharr_stream_metadata{type="live", state="buffering"})
+        max by (channel_uuid) (dispatcharr_stream_metadata{type="live", state="buffering"}) > bool 0
         or on (channel_uuid) 0 * max by (channel_uuid) (dispatcharr_stream_metadata{type="live"})
       )
   - record: channel:dispatcharr_slow:bool
@@ -148,13 +148,13 @@ groups:
       )
   - record: channel:dispatcharr_healthy_on_backup:bool
     expr: channel:dispatcharr_healthy:bool * channel:dispatcharr_on_backup:bool
-  # Connections in use over the limit, summed across an M3U account's profiles; accounts without a
-  # limit (max 0) have no ratio.
+  # Connections in use over the limit, summed across an M3U account's limited profiles (max > 0);
+  # an unlimited profile counts toward neither, and an account with no limited profile has no ratio.
   - record: provider:dispatcharr_connection_usage:ratio
     expr: |
       max by (provider) (label_replace(
-        sum by (account_name) (dispatcharr_profile_connections)
-        / (sum by (account_name) (dispatcharr_profile_max_connections) > 0),
+        sum by (account_name) (dispatcharr_profile_connections and dispatcharr_profile_max_connections > 0)
+        / sum by (account_name) (dispatcharr_profile_max_connections > 0),
         "provider", "$1", "account_name", "(.+)"
       ))
   # The report's data covers a minute only while both the exporter plugin and the event receiver
@@ -169,3 +169,24 @@ groups:
       / max(container_spec_memory_limit_bytes{job="cadvisor", name="dispatcharr"} > 0)
   - record: dispatcharr:start_time:seconds
     expr: max(container_start_time_seconds{job="cadvisor", name="dispatcharr"})
+  # Events Dispatcharr Connect pushed to dispatcharr-reliability, per minute and per series of its
+  # counter. A counter that fell (the component restarted) or has no sample in the hour before (a
+  # new series) counts from zero; a scrape gap under an hour does not recount. Absent when 0.
+  - record: dispatcharr:events:increase1m
+    expr: |
+      (
+        (
+          dispatcharr_reliability_events_total
+          - last_over_time(dispatcharr_reliability_events_total[1h] offset 1m) >= 0
+        )
+        or dispatcharr_reliability_events_total
+      ) > 0
+  # Provider and Guide Source catalogue figures from dispatcharr-reliability's API reads.
+  - record: provider:dispatcharr_refresh_error:bool
+    expr: max by (provider) (dispatcharr_reliability_provider_status{status="error"})
+  - record: provider:dispatcharr_streams:count
+    expr: max by (provider) (dispatcharr_reliability_provider_streams)
+  - record: provider:dispatcharr_expiry_timestamp_seconds:min
+    expr: min by (provider) (dispatcharr_reliability_provider_expiry_timestamp_seconds)
+  - record: guide_source:dispatcharr_refresh_error:bool
+    expr: max by (guide_source) (dispatcharr_reliability_guide_source_status{status="error"})

@@ -29,9 +29,9 @@
 #   channel_shutdown_delay 30     keeps a channel's upstream slot through short client gaps
 #   redis_chunk_ttl 60            unchanged; bounds how far behind a joiner can start
 #
-# Live TV reliability (#375), for dispatcharr-reliability in the monitoring Stack:
+# Live TV reliability (#375), for the dispatcharr-reliability sidecar:
 #   Users: a standard-level user (user_level 1) for it, with an API key; the key is DISPATCHARR_API_KEY
-#   in monitoring/dispatcharr-reliability/reliability.sops.env. Generating a key replaces the user's
+#   in ../dispatcharr-reliability/reliability.sops.env. Generating a key replaces the user's
 #   old one, so generate it while signed in as that user, or as an admin for that user_id.
 #   Connect: one webhook integration per event type (the body does not name it), each with URL
 #   http://dispatcharr-reliability:9105/events/<event>, header X-Webhook-Secret set to WEBHOOK_SECRET
@@ -122,6 +122,8 @@ services:
       # xfer_dispatcharr_data by hops volume move (#304).
       - data:/data
     networks:
+      # dispatcharr-reliability reads its API and receives its Connect events here.
+      - default
       # Routed by edge's Traefik (ADR 0002)
       - proxy
       # Prometheus scrapes the exporter plugin on dispatcharr:9192 (job dispatcharr). Traefik routes

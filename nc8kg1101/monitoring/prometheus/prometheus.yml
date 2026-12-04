@@ -60,7 +60,7 @@ scrape_configs:
     scrape_interval: 60s
     static_configs:
       - targets: ['dispatcharr-reliability:9105']
-        labels: {container: dispatcharr-reliability, stack: monitoring, tier: warning}
+        labels: {container: dispatcharr-reliability, stack: dispatcharr, tier: warning}
 
   # MONITORING STACK
   - job_name: restic-exporter

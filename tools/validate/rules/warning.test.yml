@@ -476,17 +476,17 @@ tests:
       - expr: *report_overdue
         eval_time: 193h30m
         exp_samples:
-          - labels: '{alertname="DispatcharrReliabilityReportOverdue",tier="warning",stack="monitoring"}'
+          - labels: '{alertname="DispatcharrReliabilityReportOverdue",tier="warning",stack="dispatcharr"}'
             value: 1
       - expr: *report_overdue
         eval_time: 194h30m
         exp_samples: []
 
-  - name: A Reliability Report that was never sent is overdue after an hour
+  - name: A Reliability Report that was never sent is overdue after an hour and clears once one is
     interval: 1m
     input_series:
-      - series: up{job="dispatcharr-reliability"}
-        values: 1+0x90
+      - series: dispatcharr_reliability_last_report_timestamp_seconds{job="dispatcharr-reliability"}
+        values: _x80 4800+0x10
     promql_expr_test:
       - expr: sum by (alertname, tier, stack) (ALERTS{alertname="DispatcharrReliabilityReportOverdue",alertstate="firing"})
         eval_time: 30m
@@ -494,8 +494,11 @@ tests:
       - expr: sum by (alertname, tier, stack) (ALERTS{alertname="DispatcharrReliabilityReportOverdue",alertstate="firing"})
         eval_time: 70m
         exp_samples:
-          - labels: '{alertname="DispatcharrReliabilityReportOverdue",tier="warning",stack="monitoring"}'
+          - labels: '{alertname="DispatcharrReliabilityReportOverdue",tier="warning",stack="dispatcharr"}'
             value: 1
+      - expr: sum by (alertname, tier, stack) (ALERTS{alertname="DispatcharrReliabilityReportOverdue",alertstate="firing"})
+        eval_time: 85m
+        exp_samples: []
 
   - name: A Reliability Report failing for an hour alerts and clears on success
     interval: 1m
@@ -509,7 +512,7 @@ tests:
       - expr: *report_failed
         eval_time: 65m
         exp_samples:
-          - labels: '{alertname="DispatcharrReliabilityReportFailed",tier="warning",stack="monitoring"}'
+          - labels: '{alertname="DispatcharrReliabilityReportFailed",tier="warning",stack="dispatcharr"}'
             value: 1
       - expr: *report_failed
         eval_time: 75m

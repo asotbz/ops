@@ -1,5 +1,6 @@
 # DISPATCHARR STACK (deployed by doco-cd)
-# Dispatcharr, the IPTV proxy that serves ErsatzTV's channels and other sources to IPTV players. Its
+# Dispatcharr, the IPTV proxy that serves ErsatzTV's channels and other sources to IPTV players,
+# and dispatcharr-reliability, its Live TV reliability sidecar (#375). Its
 # all-in-one image runs its own Postgres and Redis inside the container. It extends the Baseline
 # (../_baseline.yaml).
 
@@ -15,3 +16,4 @@ networks:
 
 include:
   - ./dispatcharr/service.yaml
+  - ./dispatcharr-reliability/service.yaml

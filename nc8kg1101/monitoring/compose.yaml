@@ -23,7 +23,6 @@ include:
   - ./blackbox-exporter/service.yaml
   - ./cadvisor/service.yaml
   - ./container-health-exporter/service.yaml
-  - ./dispatcharr-reliability/service.yaml
   - ./docker-socket-proxy/service.yaml
   - ./loki/service.yaml
   - ./node-exporter/service.yaml

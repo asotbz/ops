@@ -4,6 +4,7 @@ basic_auth_users:
     asotadmin: ENC[AES256_GCM,data:WuUaXtP/72xU9u0kXUz7t+cQvotQwu8Orl4fDyUT6zp0Pv/2nO6I9XiTdi/IL0zNuO7mV1Cdls5jxmLk,iv:woDPi0CXghFTtn3/jClARSl3TnD5KfH/DsN3x6pv9TQ=,tag:OTuyYrtvhCz5qrsoK4qzwg==,type:str]
     grafana: ENC[AES256_GCM,data:0lpUVEiuBjDh8kigHGhFIw0s7nCMiMse5K7HBU0OMcZBeE2+TNX5A/RhmC7RODX6ehsUHft/xIWrT98P,iv:p42lLBzmu0WBqt6z4TS+H7o5+B5+1rPnQkPlyNu9QUI=,tag:Sny97ZlTnw3NuerJWzSjCQ==,type:str]
     prometheus: ENC[AES256_GCM,data:R91WOhhpxrkRTOV/KiV28vuxmGSLFQSHJnkO2/nTK12k2SPQ1WupLEno+7VUBrsCmbYEKSwXYvG3qgTa,iv:WS76S9g9Oj2OP4bD0abkw9fvBdJxXl0ty7VHw3F7afs=,tag:tdRM6MCz3ZPUFf00WvUiJQ==,type:str]
+    dispatcharr-reliability: ENC[AES256_GCM,data:cFlrbW61AYSdC7puhYqq57OZ1GpXfTS1iKmZ8PFyPKCn1Ws1SdcnjqBYL/8hU21p/G1qLdjMYOxJl+uB,iv:2ZYVJqnJS08o4KHV34EGeYqr0asPs8tJ62c9x1STmbY=,tag:eAMWslCMjmRhqXlDcOQ6tQ==,type:str]
 sops:
     age:
         - enc: |
@@ -24,7 +25,7 @@ sops:
             wGuXXeB56Z6IjNGBoVKSmyAZ5rCnq+Kg+4bExmMeHOemdovAJgd3DA==
             -----END AGE ENCRYPTED FILE-----
           recipient: age1w8hlt2y067tpv0z5zk8q8n44ppc934vdk0p2ldjql5wdaw0r7esskw4pn0
-    lastmodified: "2026-10-24T16:39:06Z"
-    mac: ENC[AES256_GCM,data:fATJ02a4mAqKbnYZrOTnD6TPIN/9F4vdaXNkb8Sw/omm+yO60t3gLbCLEuLrP7QIElR5vgOjCsXxhY5SO7RQ3/zG2xEqbHufW5IkgpwQvqkpY2nTGleOW26ff3rKVGBa97KW0Mq+rongQtFOPOuaKgjwiEMP2/VI72LUSFbP8rg=,iv:6ZPRfrfSkRR9HZxAeSjufl0Lta6suUCbIEGXGZNUJnE=,tag:KSV4Sj0JTuNnM2WNr4POnw==,type:str]
+    lastmodified: "2026-12-04T16:54:56Z"
+    mac: ENC[AES256_GCM,data:hWGvsSCH5Tg/zrwUSVR0j8/Kjum5+itYVlQtUII8gpl1cQQgZ+6VgrJmvnZ4U/tzIV7en2nkXAkUI6rCNzVa5E68hL+Trp1jjAeyqUmUPM0awsEYTqLm08voZ42jWQ2NWK9khh2rOXmI3S/3CI1OkXr5LL8FyWicAbMv5+1Rhs0=,iv:Lz7PS8+abeTxbwgW4JNCdQtJpme2rtceiODH5g2oiFI=,tag:Ni46ttcuhWBeC2VdJCA7zw==,type:str]
     unencrypted_suffix: _unencrypted
     version: 3.9.1
