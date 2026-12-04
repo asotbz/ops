@@ -55,3 +55,4 @@ Reach the Host through `hops` from the shared Repo Tooling, with `--json` when y
 output. It targets the only Host declared in `hosts.yaml` and reads its connection details from
 `.env`. It changes runtime state only; declared state changes through a PR. For
 anything `hops --help` lacks, use read-only `ssh … sudo -n docker …`.
+A Service's own API is read with its read-only key from `.env` (`.env.example` lists them), never an admin's.

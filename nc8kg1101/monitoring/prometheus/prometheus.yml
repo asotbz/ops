@@ -54,6 +54,14 @@ scrape_configs:
       - targets: ['dispatcharr:9192']
         labels: {container: dispatcharr, stack: dispatcharr, tier: warning}
 
+  # The Reliability Report's inventory and Connect event counters (#375). Down means events Dispatcharr
+  # pushes are lost; dispatcharr:reliability_coverage:bool counts that time as uncovered.
+  - job_name: dispatcharr-reliability
+    scrape_interval: 60s
+    static_configs:
+      - targets: ['dispatcharr-reliability:9105']
+        labels: {container: dispatcharr-reliability, stack: dispatcharr, tier: warning}
+
   # MONITORING STACK
   - job_name: restic-exporter
     scrape_interval: 60s

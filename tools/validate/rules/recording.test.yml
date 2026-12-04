@@ -388,3 +388,305 @@ tests:
         exp_samples:
           - labels: 'service:availability:ratio1d{container="web",tier="critical",stack="app"}'
             value: 0.5
+
+  - name: Dispatcharr Channel minutes follow the playing Provider across a failover
+    interval: 1m
+    input_series:
+      # One on prov-a: healthy (0m), slow (1m), buffering and slow (2m); fails over to its backup on
+      # prov-b, healthy (3m); its viewer leaves (4m).
+      - series: dispatcharr_stream_metadata{type="live",channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-a",state="active"}
+        values: 1 1 stale
+      - series: dispatcharr_stream_metadata{type="live",channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-a",state="buffering"}
+        values: _ _ 1 stale
+      - series: dispatcharr_stream_metadata{type="live",channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-b",state="active"}
+        values: _ _ _ 1 1
+      - series: dispatcharr_stream_active_clients{type="live",channel_uuid="u1"}
+        values: 1 1 1 1 0
+      - series: dispatcharr_stream_buffering_speed{type="live",channel_uuid="u1",channel_number="1"}
+        values: 1.2 0.9 0.5 1.1 1
+      - series: dispatcharr_stream_index{type="live",channel_uuid="u1"}
+        values: 0 0 0 1 1
+      # Two plays through the Proxy profile, which reports no speed: never slow.
+      - series: dispatcharr_stream_metadata{type="live",channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c",state="active"}
+        values: 1x4
+      - series: dispatcharr_stream_active_clients{type="live",channel_uuid="u2"}
+        values: 2x4
+      - series: dispatcharr_stream_index{type="live",channel_uuid="u2"}
+        values: 0x4
+    promql_expr_test:
+      - expr: channel:dispatcharr_watched:bool
+        eval_time: 0m
+        exp_samples:
+          - labels: 'channel:dispatcharr_watched:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-a"}'
+            value: 1
+          - labels: 'channel:dispatcharr_watched:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
+            value: 1
+      - expr: channel:dispatcharr_watched:bool
+        eval_time: 3m
+        exp_samples:
+          - labels: 'channel:dispatcharr_watched:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-b"}'
+            value: 1
+          - labels: 'channel:dispatcharr_watched:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
+            value: 1
+      - expr: channel:dispatcharr_watched:bool
+        eval_time: 4m
+        exp_samples:
+          - labels: 'channel:dispatcharr_watched:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-b"}'
+            value: 0
+          - labels: 'channel:dispatcharr_watched:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
+            value: 1
+      - expr: channel:dispatcharr_buffering:bool
+        eval_time: 1m
+        exp_samples:
+          - labels: 'channel:dispatcharr_buffering:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-a"}'
+            value: 0
+          - labels: 'channel:dispatcharr_buffering:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
+            value: 0
+      - expr: channel:dispatcharr_buffering:bool
+        eval_time: 2m
+        exp_samples:
+          - labels: 'channel:dispatcharr_buffering:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-a"}'
+            value: 1
+          - labels: 'channel:dispatcharr_buffering:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
+            value: 0
+      - expr: channel:dispatcharr_buffering:bool
+        eval_time: 3m
+        exp_samples:
+          - labels: 'channel:dispatcharr_buffering:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-b"}'
+            value: 0
+          - labels: 'channel:dispatcharr_buffering:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
+            value: 0
+      - expr: channel:dispatcharr_slow:bool
+        eval_time: 0m
+        exp_samples:
+          - labels: 'channel:dispatcharr_slow:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-a"}'
+            value: 0
+          - labels: 'channel:dispatcharr_slow:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
+            value: 0
+      - expr: channel:dispatcharr_slow:bool
+        eval_time: 1m
+        exp_samples:
+          - labels: 'channel:dispatcharr_slow:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-a"}'
+            value: 1
+          - labels: 'channel:dispatcharr_slow:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
+            value: 0
+      - expr: channel:dispatcharr_slow:bool
+        eval_time: 3m
+        exp_samples:
+          - labels: 'channel:dispatcharr_slow:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-b"}'
+            value: 0
+          - labels: 'channel:dispatcharr_slow:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
+            value: 0
+      - expr: channel:dispatcharr_healthy:bool
+        eval_time: 0m
+        exp_samples:
+          - labels: 'channel:dispatcharr_healthy:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-a"}'
+            value: 1
+          - labels: 'channel:dispatcharr_healthy:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
+            value: 1
+      - expr: channel:dispatcharr_healthy:bool
+        eval_time: 2m
+        exp_samples:
+          - labels: 'channel:dispatcharr_healthy:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-a"}'
+            value: 0
+          - labels: 'channel:dispatcharr_healthy:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
+            value: 1
+      - expr: channel:dispatcharr_healthy:bool
+        eval_time: 3m
+        exp_samples:
+          - labels: 'channel:dispatcharr_healthy:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-b"}'
+            value: 1
+          - labels: 'channel:dispatcharr_healthy:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
+            value: 1
+      - expr: channel:dispatcharr_on_backup:bool
+        eval_time: 2m
+        exp_samples:
+          - labels: 'channel:dispatcharr_on_backup:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-a"}'
+            value: 0
+          - labels: 'channel:dispatcharr_on_backup:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
+            value: 0
+      - expr: channel:dispatcharr_on_backup:bool
+        eval_time: 3m
+        exp_samples:
+          - labels: 'channel:dispatcharr_on_backup:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-b"}'
+            value: 1
+          - labels: 'channel:dispatcharr_on_backup:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
+            value: 0
+      - expr: channel:dispatcharr_healthy_on_backup:bool
+        eval_time: 2m
+        exp_samples:
+          - labels: 'channel:dispatcharr_healthy_on_backup:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-a"}'
+            value: 0
+          - labels: 'channel:dispatcharr_healthy_on_backup:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
+            value: 0
+      - expr: channel:dispatcharr_healthy_on_backup:bool
+        eval_time: 3m
+        exp_samples:
+          - labels: 'channel:dispatcharr_healthy_on_backup:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-b"}'
+            value: 1
+          - labels: 'channel:dispatcharr_healthy_on_backup:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
+            value: 0
+      - expr: channel:dispatcharr_healthy_on_backup:bool
+        eval_time: 4m
+        exp_samples:
+          - labels: 'channel:dispatcharr_healthy_on_backup:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-b"}'
+            value: 0
+          - labels: 'channel:dispatcharr_healthy_on_backup:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
+            value: 0
+
+  - name: Dispatcharr Provider connection use counts only an account's limited profiles
+    interval: 1m
+    input_series:
+      - series: dispatcharr_profile_connections{account_name="prov-a",profile_id="1"}
+        values: 2
+      - series: dispatcharr_profile_connections{account_name="prov-a",profile_id="2"}
+        values: 1
+      - series: dispatcharr_profile_max_connections{account_name="prov-a",profile_id="1"}
+        values: 2
+      - series: dispatcharr_profile_max_connections{account_name="prov-a",profile_id="2"}
+        values: 2
+      # An unlimited profile on the same account: counts toward neither side.
+      - series: dispatcharr_profile_connections{account_name="prov-a",profile_id="3"}
+        values: 5
+      - series: dispatcharr_profile_max_connections{account_name="prov-a",profile_id="3"}
+        values: 0
+      # An account with no limit at all has no ratio.
+      - series: dispatcharr_profile_connections{account_name="local",profile_id="4"}
+        values: 1
+      - series: dispatcharr_profile_max_connections{account_name="local",profile_id="4"}
+        values: 0
+    promql_expr_test:
+      - expr: provider:dispatcharr_connection_usage:ratio
+        eval_time: 0m
+        exp_samples:
+          - labels: 'provider:dispatcharr_connection_usage:ratio{provider="prov-a"}'
+            value: 0.75
+
+  - name: Dispatcharr report coverage needs both scrapes up; Uptime, memory use and start time follow the container
+    interval: 1m
+    input_series:
+      # Both up except 1m (receiver down) and 2m (exporter plugin down); the receiver's series ends at 3m.
+      - series: up{job="dispatcharr"}
+        values: 1 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+      - series: up{job="dispatcharr-reliability"}
+        values: 1 0 1 stale
+      - series: container_memory_working_set_bytes{job="cadvisor",name="dispatcharr"}
+        values: 1x3
+      - series: container_spec_memory_limit_bytes{job="cadvisor",name="dispatcharr"}
+        values: 4x3
+      - series: container_start_time_seconds{job="cadvisor",name="dispatcharr"}
+        values: 100 100 200 200
+      - series: container_healthy{job="container-health",container="dispatcharr",stack="dispatcharr",tier="warning"}
+        values: 1 1 0 1
+    promql_expr_test:
+      - expr: dispatcharr:reliability_coverage:bool
+        eval_time: 0m
+        exp_samples:
+          - labels: 'dispatcharr:reliability_coverage:bool'
+            value: 1
+      - expr: dispatcharr:reliability_coverage:bool
+        eval_time: 1m
+        exp_samples:
+          - labels: 'dispatcharr:reliability_coverage:bool'
+            value: 0
+      - expr: dispatcharr:reliability_coverage:bool
+        eval_time: 3m
+        exp_samples:
+          - labels: 'dispatcharr:reliability_coverage:bool'
+            value: 0
+      # 1 of the first 3 minutes covered: a share under 95%, the report's partial threshold.
+      - expr: avg_over_time(dispatcharr:reliability_coverage:bool[3m:1m])
+        eval_time: 2m
+        exp_samples:
+          - labels: '{}'
+            value: 0.3333333333333333
+      - expr: dispatcharr:memory_usage:ratio
+        eval_time: 0m
+        exp_samples:
+          - labels: 'dispatcharr:memory_usage:ratio'
+            value: 0.25
+      - expr: dispatcharr:start_time:seconds
+        eval_time: 3m
+        exp_samples:
+          - labels: 'dispatcharr:start_time:seconds'
+            value: 200
+      - expr: dispatcharr:uptime:bool
+        eval_time: 0m
+        exp_samples:
+          - labels: 'dispatcharr:uptime:bool'
+            value: 1
+      - expr: dispatcharr:uptime:bool
+        eval_time: 2m
+        exp_samples:
+          - labels: 'dispatcharr:uptime:bool'
+            value: 0
+
+  - name: Dispatcharr event counts per minute survive new series, receiver restarts and scrape gaps
+    interval: 1m
+    input_series:
+      # Born at 2m with 1; 2 more at 4m; a scrape gap (5-6m); the receiver restarts at 8m (counter
+      # back to 1); a 7-minute gap (9-14m) with no new events.
+      - series: dispatcharr_reliability_events_total{job="dispatcharr-reliability",event="channel_failover",provider="prov-a",channel_uuid="u1",channel_name="One",reason="buffering_timeout"}
+        values: _ _ 1 1 3 _ _ 3 1 _x6 1
+    promql_expr_test:
+      - expr: dispatcharr:events:increase1m
+        eval_time: 2m
+        exp_samples:
+          - labels: 'dispatcharr:events:increase1m{job="dispatcharr-reliability",event="channel_failover",provider="prov-a",channel_uuid="u1",channel_name="One",reason="buffering_timeout"}'
+            value: 1
+      - expr: dispatcharr:events:increase1m
+        eval_time: 3m
+        exp_samples: []
+      - expr: dispatcharr:events:increase1m
+        eval_time: 4m
+        exp_samples:
+          - labels: 'dispatcharr:events:increase1m{job="dispatcharr-reliability",event="channel_failover",provider="prov-a",channel_uuid="u1",channel_name="One",reason="buffering_timeout"}'
+            value: 2
+      - expr: dispatcharr:events:increase1m
+        eval_time: 7m
+        exp_samples: []
+      - expr: dispatcharr:events:increase1m
+        eval_time: 8m
+        exp_samples:
+          - labels: 'dispatcharr:events:increase1m{job="dispatcharr-reliability",event="channel_failover",provider="prov-a",channel_uuid="u1",channel_name="One",reason="buffering_timeout"}'
+            value: 1
+      - expr: dispatcharr:events:increase1m
+        eval_time: 15m
+        exp_samples: []
+
+  - name: Dispatcharr Provider and Guide Source catalogue rules drop the component's job labels
+    interval: 1m
+    input_series:
+      - series: dispatcharr_reliability_provider_status{job="dispatcharr-reliability",provider="prov-a",status="error"}
+        values: 0
+      - series: dispatcharr_reliability_provider_status{job="dispatcharr-reliability",provider="prov-b",status="error"}
+        values: 1
+      - series: dispatcharr_reliability_provider_streams{job="dispatcharr-reliability",provider="prov-a"}
+        values: 900
+      - series: dispatcharr_reliability_provider_expiry_timestamp_seconds{job="dispatcharr-reliability",provider="prov-a"}
+        values: 1800000000
+      - series: dispatcharr_reliability_guide_source_status{job="dispatcharr-reliability",guide_source="free",status="error"}
+        values: 1
+    promql_expr_test:
+      - expr: provider:dispatcharr_refresh_error:bool
+        eval_time: 0m
+        exp_samples:
+          - labels: 'provider:dispatcharr_refresh_error:bool{provider="prov-a"}'
+            value: 0
+          - labels: 'provider:dispatcharr_refresh_error:bool{provider="prov-b"}'
+            value: 1
+      - expr: provider:dispatcharr_streams:count
+        eval_time: 0m
+        exp_samples:
+          - labels: 'provider:dispatcharr_streams:count{provider="prov-a"}'
+            value: 900
+      - expr: provider:dispatcharr_expiry_timestamp_seconds:min
+        eval_time: 0m
+        exp_samples:
+          - labels: 'provider:dispatcharr_expiry_timestamp_seconds:min{provider="prov-a"}'
+            value: 1800000000
+      - expr: guide_source:dispatcharr_refresh_error:bool
+        eval_time: 0m
+        exp_samples:
+          - labels: 'guide_source:dispatcharr_refresh_error:bool{guide_source="free"}'
+            value: 1

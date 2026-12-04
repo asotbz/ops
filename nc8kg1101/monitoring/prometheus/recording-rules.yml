@@ -101,3 +101,92 @@ groups:
       )
   - record: service:availability:ratio1d
     expr: avg_over_time(service:uptime:ok[1d])
+
+# Live TV reliability (#375): the series the dispatcharr-reliability Reliability Report and the
+# Dispatcharr dashboard both sum, so the two never disagree. Each per-Channel rule exists while a
+# live Channel is open in Dispatcharr's proxy, with its current Provider (the exporter plugin's M3U
+# account label), and is 1 or 0. Watched means at least one viewer; the others are 0 unless
+# watched. Summed at a one-minute step they are minutes (sum_over_time(rule[1w:1m])). Healthy is
+# watched, not buffering and not under 0.95x real time (DispatcharrChannelSlow's threshold); a
+# Channel whose stream profile reports no speed counts as not slow. On a backup is a Source other
+# than the Channel's first (stream_index > 0).
+- name: dispatcharr_reliability
+  interval: 1m
+  rules:
+  - record: channel:dispatcharr_watched:bool
+    expr: |
+      max by (channel_uuid, channel_number, channel_name, provider) (dispatcharr_stream_metadata{type="live"})
+      * on (channel_uuid) group_left ()
+      (max by (channel_uuid) (dispatcharr_stream_active_clients{type="live"}) > bool 0)
+  - record: channel:dispatcharr_buffering:bool
+    expr: |
+      channel:dispatcharr_watched:bool
+      * on (channel_uuid) group_left ()
+      (
+        max by (channel_uuid) (dispatcharr_stream_metadata{type="live", state="buffering"}) > bool 0
+        or on (channel_uuid) 0 * max by (channel_uuid) (dispatcharr_stream_metadata{type="live"})
+      )
+  - record: channel:dispatcharr_slow:bool
+    expr: |
+      channel:dispatcharr_watched:bool
+      * on (channel_uuid) group_left ()
+      (
+        max by (channel_uuid) (dispatcharr_stream_buffering_speed{type="live"}) < bool 0.95
+        or on (channel_uuid) 0 * max by (channel_uuid) (dispatcharr_stream_metadata{type="live"})
+      )
+  - record: channel:dispatcharr_healthy:bool
+    expr: |
+      channel:dispatcharr_watched:bool
+      - clamp_max(channel:dispatcharr_buffering:bool + channel:dispatcharr_slow:bool, 1)
+  - record: channel:dispatcharr_on_backup:bool
+    expr: |
+      channel:dispatcharr_watched:bool
+      * on (channel_uuid) group_left ()
+      (
+        max by (channel_uuid) (dispatcharr_stream_index{type="live"}) > bool 0
+        or on (channel_uuid) 0 * max by (channel_uuid) (dispatcharr_stream_metadata{type="live"})
+      )
+  - record: channel:dispatcharr_healthy_on_backup:bool
+    expr: channel:dispatcharr_healthy:bool * channel:dispatcharr_on_backup:bool
+  # Connections in use over the limit, summed across an M3U account's limited profiles (max > 0);
+  # an unlimited profile counts toward neither, and an account with no limited profile has no ratio.
+  - record: provider:dispatcharr_connection_usage:ratio
+    expr: |
+      max by (provider) (label_replace(
+        sum by (account_name) (dispatcharr_profile_connections and dispatcharr_profile_max_connections > 0)
+        / sum by (account_name) (dispatcharr_profile_max_connections > 0),
+        "provider", "$1", "account_name", "(.+)"
+      ))
+  # The report's data covers a minute only while both the exporter plugin and the event receiver
+  # are scraped; a missing job counts as down.
+  - record: dispatcharr:reliability_coverage:bool
+    expr: (max(up{job="dispatcharr"}) * max(up{job="dispatcharr-reliability"})) or vector(0)
+  - record: dispatcharr:uptime:bool
+    expr: max(service:uptime:ok{container="dispatcharr"})
+  - record: dispatcharr:memory_usage:ratio
+    expr: |
+      max(container_memory_working_set_bytes{job="cadvisor", name="dispatcharr"})
+      / max(container_spec_memory_limit_bytes{job="cadvisor", name="dispatcharr"} > 0)
+  - record: dispatcharr:start_time:seconds
+    expr: max(container_start_time_seconds{job="cadvisor", name="dispatcharr"})
+  # Events Dispatcharr Connect pushed to dispatcharr-reliability, per minute and per series of its
+  # counter. A counter that fell (the component restarted) or has no sample in the hour before (a
+  # new series) counts from zero; a scrape gap under an hour does not recount. Absent when 0.
+  - record: dispatcharr:events:increase1m
+    expr: |
+      (
+        (
+          dispatcharr_reliability_events_total
+          - last_over_time(dispatcharr_reliability_events_total[1h] offset 1m) >= 0
+        )
+        or dispatcharr_reliability_events_total
+      ) > 0
+  # Provider and Guide Source catalogue figures from dispatcharr-reliability's API reads.
+  - record: provider:dispatcharr_refresh_error:bool
+    expr: max by (provider) (dispatcharr_reliability_provider_status{status="error"})
+  - record: provider:dispatcharr_streams:count
+    expr: max by (provider) (dispatcharr_reliability_provider_streams)
+  - record: provider:dispatcharr_expiry_timestamp_seconds:min
+    expr: min by (provider) (dispatcharr_reliability_provider_expiry_timestamp_seconds)
+  - record: guide_source:dispatcharr_refresh_error:bool
+    expr: max by (guide_source) (dispatcharr_reliability_guide_source_status{status="error"})

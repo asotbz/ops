@@ -6,7 +6,8 @@
 # Exporter plugin, Plugins: upload the Dispatcharr Exporter plugin 3.1.0,
 #   https://github.com/swvn-dispatch/dispatcharr-exporter/releases/download/v3.1.0/dispatcharr-exporter-3.1.0.zip
 #   (sha256 c461f3602b95fd06bf1e0410a408089fdcc76888cf47d3c941c3d7062a7a91ce), restart, enable it.
-#   Settings: auto_start on, host 0.0.0.0, port 9192; client, source URL and user stats off.
+#   Settings: auto_start on, host 0.0.0.0, port 9192; client, source URL and user stats off;
+#   include_channel_info and include_epg_stats on (#377).
 #
 # Stream profile "ffmpeg remux (fast)", command ffmpeg. A remux: video copied, audio normalised to
 # AC3 for clients that choke on other codecs, subtitle and data streams dropped (they stall ffmpeg),
@@ -27,6 +28,18 @@
 #   connection_timeout 10         Stream Idle Timeout: upstream silence before failover
 #   channel_shutdown_delay 30     keeps a channel's upstream slot through short client gaps
 #   redis_chunk_ttl 60            unchanged; bounds how far behind a joiner can start
+#
+# Live TV reliability (#375), for the dispatcharr-reliability sidecar:
+#   Users: a standard-level user (user_level 1) for it, with an API key; the key is DISPATCHARR_API_KEY
+#   in ../dispatcharr-reliability/reliability.sops.env. Generating a key replaces the user's
+#   old one, so generate it while signed in as that user, or as an admin for that user_id.
+#   Connect: one webhook integration per event type (the body does not name it), each with URL
+#   http://dispatcharr-reliability:9105/events/<event>, header X-Webhook-Secret set to WEBHOOK_SECRET
+#   from that file, no payload template, subscribed to that one event: channel_start, channel_stop,
+#   channel_buffering, channel_failover, channel_reconnect, channel_error, stream_switch,
+#   m3u_refresh, m3u_error, epg_refresh, epg_error.
+#   Acceptance: a Connect test delivery raises dispatcharr_reliability_events_total, and one without
+#   the header raises dispatcharr_reliability_events_dropped_total{reason="unauthorized"}.
 #
 # Acceptance check: the dispatcharr target is up in Prometheus; a live channel has
 # dispatcharr_stream_buffering_speed and dispatcharr_stream_avg_bitrate_bps series; its Probe is
@@ -109,6 +122,8 @@ services:
       # xfer_dispatcharr_data by hops volume move (#304).
       - data:/data
     networks:
+      # dispatcharr-reliability reads its API and receives its Connect events here.
+      - default
       # Routed by edge's Traefik (ADR 0002)
       - proxy
       # Prometheus scrapes the exporter plugin on dispatcharr:9192 (job dispatcharr). Traefik routes

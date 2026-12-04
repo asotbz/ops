@@ -4,6 +4,7 @@ homeops_container_declared{stack="authentik",service="authentik-server",name="au
 homeops_container_declared{stack="authentik",service="authentik-worker",name="authentik-worker",tier="critical"} 1
 homeops_container_declared{stack="authentik",service="postgres",name="authentik-postgres",tier="critical"} 1
 homeops_container_declared{stack="dispatcharr",service="dispatcharr",name="dispatcharr",tier="warning"} 1
+homeops_container_declared{stack="dispatcharr",service="dispatcharr-reliability",name="dispatcharr-reliability",tier="warning"} 1
 homeops_container_declared{stack="edge",service="crowdsec",name="crowdsec",tier="critical"} 1
 homeops_container_declared{stack="edge",service="mitmproxy",name="mitmproxy",tier="critical"} 1
 homeops_container_declared{stack="edge",service="nginx",name="nginx",tier="critical"} 1

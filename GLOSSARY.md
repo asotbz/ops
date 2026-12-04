@@ -172,7 +172,7 @@ _Avoid_: Alert (too broad), ping
 A lower-urgency notification delivered to a chat channel for review at leisure, sent when something goes wrong.
 
 **Reliability Report**:
-A scheduled summary of how reliable a Service and its External Dependencies were over a period: the data first, then the actions it suggests. It goes to the same chat channel as the Digest, but it is sent because the period ended, not because something went wrong.
+A scheduled summary of how reliable a Service and its External Dependencies were over a period: the data first, then the actions it suggests. It has its own chat channel, and it is sent because the period ended, not because something went wrong.
 _Avoid_: Digest (that one reacts to failures), weekly digest, status report
 
 **Heartbeat**:
