@@ -2,8 +2,8 @@
 services:
   dispatcharr-reliability:
     # Live TV reliability (#375): Channel, Provider and Guide Source state from Dispatcharr's API,
-    # counters of the events Dispatcharr Connect pushes, and the weekly Reliability Report to the
-    # Digest's Discord channel. Its figures are the recording rules in
+    # counters of the events Dispatcharr Connect pushes, and the weekly Reliability Report to its
+    # own Discord channel. Its figures are the recording rules in
     # ../../monitoring/prometheus/recording-rules.yml (dispatcharr_reliability). A sidecar here
     # because it holds Dispatcharr's API key (ADR 0002).
     # Source: components/dispatcharr-reliability in the Repo Tooling repo (ADR 0007).
@@ -49,8 +49,8 @@ services:
       # Prometheus scrapes it (job dispatcharr-reliability), and it queries Prometheus (ADR 0002).
       - metrics
 
-# Stored encrypted in repo as <name>.sops.txt. The Discord webhook is a copy of the Digest's
-# (../../monitoring/alertmanager/discord_webhook.sops.txt); rotate both together.
+# Stored encrypted in repo as <name>.sops.txt. The Discord webhook is the Reliability Report's own
+# channel, separate from the Digest's.
 secrets:
   prometheus_password:
     file: ./prometheus_password.sops.txt
