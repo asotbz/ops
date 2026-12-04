@@ -34,6 +34,9 @@ services:
       PROMETHEUS_USERNAME: dispatcharr-reliability
       PROMETHEUS_PASSWORD_FILE: /run/secrets/prometheus_password
       DISCORD_WEBHOOK_FILE: /run/secrets/discord_webhook
+      # The Grafana Dispatcharr dashboard the report links to, with the week as its time range
+      # (../.sops.env; it is on another machine's domain).
+      GRAFANA_URL: ${GRAFANA_URL}
       # The Host's zone: the report covers Monday 00:00 to Sunday 24:00 and is sent Monday 08:00.
       TZ: Etc/UTC
     labels:
