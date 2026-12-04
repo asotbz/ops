@@ -536,6 +536,45 @@ tests:
           - labels: 'channel:dispatcharr_healthy_on_backup:bool{channel_uuid="u2",channel_number="2",channel_name="Two",provider="prov-c"}'
             value: 0
 
+  - name: Dispatcharr's second Source is the next one after the first; a third is a backup but not the next
+    interval: 1m
+    input_series:
+      # One plays its first Source (0m), its second (1m), then its third (2m), with a viewer throughout.
+      - series: dispatcharr_stream_metadata{type="live",channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-a",state="active"}
+        values: 1x2
+      - series: dispatcharr_stream_active_clients{type="live",channel_uuid="u1"}
+        values: 1x2
+      - series: dispatcharr_stream_buffering_speed{type="live",channel_uuid="u1",channel_number="1"}
+        values: 1x2
+      - series: dispatcharr_stream_index{type="live",channel_uuid="u1"}
+        values: 0 1 2
+    promql_expr_test:
+      - expr: channel:dispatcharr_on_next:bool
+        eval_time: 0m
+        exp_samples:
+          - labels: 'channel:dispatcharr_on_next:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-a"}'
+            value: 0
+      - expr: channel:dispatcharr_on_next:bool
+        eval_time: 1m
+        exp_samples:
+          - labels: 'channel:dispatcharr_on_next:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-a"}'
+            value: 1
+      - expr: channel:dispatcharr_healthy_on_next:bool
+        eval_time: 1m
+        exp_samples:
+          - labels: 'channel:dispatcharr_healthy_on_next:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-a"}'
+            value: 1
+      - expr: channel:dispatcharr_on_next:bool
+        eval_time: 2m
+        exp_samples:
+          - labels: 'channel:dispatcharr_on_next:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-a"}'
+            value: 0
+      - expr: channel:dispatcharr_on_backup:bool
+        eval_time: 2m
+        exp_samples:
+          - labels: 'channel:dispatcharr_on_backup:bool{channel_uuid="u1",channel_number="1",channel_name="One",provider="prov-a"}'
+            value: 1
+
   - name: Dispatcharr Provider connection use counts only an account's limited profiles
     interval: 1m
     input_series:

@@ -482,22 +482,30 @@ tests:
         eval_time: 194h30m
         exp_samples: []
 
-  - name: A Reliability Report that was never sent is overdue after an hour and clears once one is
-    interval: 1m
+  - name: A Reliability Report never sent is overdue only once the sidecar has run 8 days, and clears once one is
+    # The sidecar's first send waits for the next scheduled one, so a new deploy has no report for up to a week.
+    # Scraped every 4m here, under promtool's sample limit for the 8-day range.
+    interval: 4m
     input_series:
+      - series: up{job="dispatcharr-reliability"}
+        values: 1+0x2940
+      # First sent at 194h (its value is when it was sent).
       - series: dispatcharr_reliability_last_report_timestamp_seconds{job="dispatcharr-reliability"}
-        values: _x80 4800+0x10
+        values: _x2909 698400+0x15
     promql_expr_test:
-      - expr: sum by (alertname, tier, stack) (ALERTS{alertname="DispatcharrReliabilityReportOverdue",alertstate="firing"})
-        eval_time: 30m
+      - expr: &never_sent sum by (alertname, tier, stack) (ALERTS{alertname="DispatcharrReliabilityReportOverdue",alertstate="firing"})
+        eval_time: 150h
         exp_samples: []
-      - expr: sum by (alertname, tier, stack) (ALERTS{alertname="DispatcharrReliabilityReportOverdue",alertstate="firing"})
-        eval_time: 70m
+      - expr: *never_sent
+        eval_time: 192h30m
+        exp_samples: []
+      - expr: *never_sent
+        eval_time: 193h30m
         exp_samples:
           - labels: '{alertname="DispatcharrReliabilityReportOverdue",tier="warning",stack="dispatcharr"}'
             value: 1
-      - expr: sum by (alertname, tier, stack) (ALERTS{alertname="DispatcharrReliabilityReportOverdue",alertstate="firing"})
-        eval_time: 85m
+      - expr: *never_sent
+        eval_time: 194h30m
         exp_samples: []
 
   - name: A Reliability Report failing for an hour alerts and clears on success
