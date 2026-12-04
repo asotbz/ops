@@ -39,6 +39,9 @@
 #   from that file, no payload template, subscribed to that one event: channel_start, channel_stop,
 #   channel_buffering, channel_failover, channel_reconnect, channel_error, stream_switch,
 #   m3u_refresh, m3u_error, epg_refresh, epg_error.
+#   Through the API (an admin key): POST /api/connect/integrations/, then POST
+#   /api/connect/subscriptions/ with its id. The subscriptions/set and test actions enforce CSRF and
+#   refuse API-key clients; use the UI's Test button for a test delivery.
 #   Acceptance: a Connect test delivery raises dispatcharr_reliability_events_total, and one without
 #   the header raises dispatcharr_reliability_events_dropped_total{reason="unauthorized"}.
 #

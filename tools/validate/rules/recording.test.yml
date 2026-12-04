@@ -2,6 +2,8 @@ rule_files:
   - /etc/prometheus/recording-rules.yml
 evaluation_interval: 1m
 fuzzy_compare: true
+# Some rules read recording rules from other groups; evaluate those first so timings are deterministic.
+group_eval_order: [prometheus_node_exporter_rules, traefik_services, availability, dispatcharr_reliability]
 tests:
   - name: Host recording rules aggregate CPUs and interfaces and retain instance identity
     interval: 15s
