@@ -6,8 +6,9 @@
 # Exporter plugin, Plugins: upload the Dispatcharr Exporter plugin 3.1.0,
 #   https://github.com/swvn-dispatch/dispatcharr-exporter/releases/download/v3.1.0/dispatcharr-exporter-3.1.0.zip
 #   (sha256 c461f3602b95fd06bf1e0410a408089fdcc76888cf47d3c941c3d7062a7a91ce), restart, enable it.
-#   Settings: auto_start on, host 0.0.0.0, port 9192; client, source URL and user stats off;
-#   include_channel_info and include_epg_stats on (#377).
+#   Settings: auto_start on, host 0.0.0.0, port 9192; M3U stats on; everything else off. Channel
+#   and EPG stats duplicate dispatcharr-reliability's own metrics; client stats label each viewer's
+#   IP; source URLs carry Provider credentials.
 #
 # Stream profile "ffmpeg remux (fast)", command ffmpeg. A remux: video copied, audio normalised to
 # AC3 for clients that choke on other codecs, subtitle and data streams dropped (they stall ffmpeg),
@@ -38,6 +39,9 @@
 #   from that file, no payload template, subscribed to that one event: channel_start, channel_stop,
 #   channel_buffering, channel_failover, channel_reconnect, channel_error, stream_switch,
 #   m3u_refresh, m3u_error, epg_refresh, epg_error.
+#   Through the API (an admin key): POST /api/connect/integrations/, then POST
+#   /api/connect/subscriptions/ with its id. The subscriptions/set and test actions enforce CSRF and
+#   refuse API-key clients; use the UI's Test button for a test delivery.
 #   Acceptance: a Connect test delivery raises dispatcharr_reliability_events_total, and one without
 #   the header raises dispatcharr_reliability_events_dropped_total{reason="unauthorized"}.
 #
