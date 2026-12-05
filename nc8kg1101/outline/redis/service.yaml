@@ -7,7 +7,7 @@ services:
     extends:
       file: ../../_baseline.yaml
       service: baseline
-    image: redis:8.8.0-alpine@sha256:9d317178eceac8454a2284a9e6df2466b93c745529947f0cd42a0fa9609d7005
+    image: redis:8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
     container_name: outline-redis
     # The image's redis user; the entrypoint skips its chown + su-exec when not root, so no caps.
     user: "999:1000"
