@@ -43,6 +43,9 @@ x-authentik: &authentik
     AUTHENTIK_POSTGRESQL__NAME: authentik
     AUTHENTIK_POSTGRESQL__USER: authentik
     AUTHENTIK_POSTGRESQL__PASSWORD: ${POSTGRES_PASSWORD}
+    # The IdP's public address, scheme and host only. A bootstrap value: authentik copies it into its Base URL
+    # system setting if that is empty, and from then on reads the setting. 2026.11 does not start without one.
+    AUTHENTIK_WEB__BASE_URL: https://idp.${DOMAIN}
   volumes:
     # Uploaded icons and backgrounds. The image links /data/media to /media, so the mount stays at
     # /media; mounting a volume at /data instead would hide that link.
