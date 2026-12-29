@@ -23,9 +23,24 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": ["postgres"],
       "allowedVersions": "/^(1[0-8])\\./"
+    },
+    {
+      "description": "A Traefik plugin bump restarts Traefik, and every routed Service fails if the plugin does not load: never automerged, patches included",
+      "matchDatasources": ["github-releases"],
+      "matchPackageNames": ["maxlerebourg/crowdsec-bouncer-traefik-plugin"],
+      "automerge": false
     }
   ],
   "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Traefik plugins pinned by flag: the module's GitHub repository and its release tag (Traefik downloads the plugin at start; the image bump does not move it)",
+      "managerFilePatterns": ["/^nc8kg1101/edge/traefik/service\\.yaml$/"],
+      "matchStrings": [
+        "--experimental\\.plugins\\.[\\w-]+\\.modulename=github\\.com/(?<depName>[\\w.-]+/[\\w.-]+)\\s+- --experimental\\.plugins\\.[\\w-]+\\.version=(?<currentValue>v\\d+\\.\\d+\\.\\d+)\\s"
+      ],
+      "datasourceTemplate": "github-releases"
+    },
     {
       "customType": "regex",
       "description": "startup-order release pinned for the Host: tag and the sha256 of its startup-order.sh asset",
