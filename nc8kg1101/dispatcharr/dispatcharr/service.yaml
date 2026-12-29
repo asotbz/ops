@@ -6,9 +6,10 @@
 # Exporter plugin, Plugins: upload the Dispatcharr Exporter plugin 3.1.0,
 #   https://github.com/swvn-dispatch/dispatcharr-exporter/releases/download/v3.1.0/dispatcharr-exporter-3.1.0.zip
 #   (sha256 c461f3602b95fd06bf1e0410a408089fdcc76888cf47d3c941c3d7062a7a91ce), restart, enable it.
-#   Settings: auto_start on, host 0.0.0.0, port 9192; M3U stats on; everything else off. Channel
-#   and EPG stats duplicate dispatcharr-reliability's own metrics; client stats label each viewer's
-#   IP; source URLs carry Provider credentials.
+#   Settings: auto_start on, host 0.0.0.0, port 9192; M3U stats, channel info and EPG stats on;
+#   client stats and source URLs off. Channel info and EPG stats give the Dispatcharr dashboard
+#   scrape-time data (dispatcharr-reliability's copy is up to ten minutes old); client stats label
+#   each viewer's IP; source URLs carry Provider credentials.
 #
 # Stream profile "ffmpeg remux (fast)", command ffmpeg. A remux: video copied, audio normalised to
 # AC3 for clients that choke on other codecs, subtitle and data streams dropped (they stall ffmpeg),
@@ -19,8 +20,9 @@
 #   -user_agent {userAgent} -i {streamUrl} -map 0 -sn -dn -c:v copy -c:a ac3
 #   -mpegts_flags +pat_pmt_at_frames+resend_headers+initial_discontinuity -f mpegts pipe:1
 # Settings > Stream: default_stream_profile is that profile. Channels use the default unless set
-# otherwise; Proxy stays a per-channel override for a channel whose zap time is too long (it then
-# lost buffering failover up to 0.34; whether it still does is to confirm, #409).
+# otherwise; Proxy stays a per-channel override for a channel whose zap time is too long. Up to 0.34
+# that lost buffering failover; per 0.35.1's source a Proxy channel is analysed like any other and
+# keeps it, not yet seen on a live channel (#409).
 #
 # Settings > Proxy (starting values, tuned after the first crowded event):
 #   advanced_stream_analysis on   the default from 0.35; a missing key reads as on. Speed is media
