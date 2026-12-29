@@ -7,7 +7,7 @@ services:
       file: ../../_baseline.yaml
       service: baseline
     # https://hub.docker.com/r/mitmproxy/mitmproxy
-    image: mitmproxy/mitmproxy:12.3.1@sha256:2711066c855659b5af8b1dbb84494ed3eff69b42ece439c60b4fe09a2db829d4
+    image: mitmproxy/mitmproxy:12.3.2@sha256:1287b9c8624fb66542863408db36775f990404ad3963df85557ad430057e7687
     container_name: mitmproxy
     # The image's mitmproxy user, which owns the data volume. Its entrypoint would usermod and gosu
     # to that user, which needs root and capabilities, so start mitmdump directly instead.
