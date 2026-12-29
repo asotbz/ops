@@ -54,7 +54,7 @@ services:
     extends:
       file: ../../_baseline.yaml
       service: baseline
-    image: ghcr.io/dispatcharr/dispatcharr:0.34.1@sha256:3716ebb0aba133fe8b3d311505dc49966b7fddff742d9ab710ccd19d04658195
+    image: ghcr.io/dispatcharr/dispatcharr:0.35.1@sha256:0885574e929b77e7b7d2f5ab9715b0b731dc84757411a9543aeb6acef35673f5
     container_name: dispatcharr
     # The all-in-one entrypoint starts as root: it owns /data to its user, then starts
     # Postgres, Redis, nginx, uwsgi and celery as its user. It needs these to do so, and KILL to stop
