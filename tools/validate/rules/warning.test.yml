@@ -525,3 +525,65 @@ tests:
       - expr: *report_failed
         eval_time: 75m
         exp_samples: []
+
+  - name: A Guide Source whose typical Guide Reach stays under 24 hours for 6 hours alerts and clears on recovery
+    interval: 1m
+    input_series:
+      - series: dispatcharr_reliability_channel_info{job="dispatcharr-reliability",channel_uuid="u1",channel_number="1",channel_name="One",channel_group="G",event="0"}
+        values: 1+0x450
+      - series: dispatcharr_reliability_channel_info{job="dispatcharr-reliability",channel_uuid="u2",channel_number="2001",channel_name="PPV 01",channel_group="PPV",event="1"}
+        values: 1+0x450
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u1",guide_source="short"}
+        values: 20+0x420 40+0x30
+      # An event Channel's short guide does not make its Guide Source short.
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u2",guide_source="short"}
+        values: 5+0x450
+      # Publishes about 34 hours ahead: short of the cap, not short of a day.
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u3",guide_source="titan"}
+        values: 34+0x450
+      # Mostly at zero: the typical reach is that of the Channels that have one.
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u4",guide_source="sparse"}
+        values: 30+0x450
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u5",guide_source="sparse"}
+        values: 0+0x450
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u6",guide_source="sparse"}
+        values: 0+0x450
+    promql_expr_test:
+      - expr: &guide_reach_short sum by (alertname, tier, stack, guide_source) (ALERTS{alertname="DispatcharrGuideReachShort",alertstate="firing"})
+        eval_time: 5h50m
+        exp_samples: []
+      - expr: *guide_reach_short
+        eval_time: 6h10m
+        exp_samples:
+          - labels: '{alertname="DispatcharrGuideReachShort",tier="warning",stack="dispatcharr",guide_source="short"}'
+            value: 1
+      - expr: *guide_reach_short
+        eval_time: 7h10m
+        exp_samples: []
+
+  - name: Dispatcharr switching its stream analysis off for a Channel alerts, from the first failure on
+    interval: 1m
+    input_series:
+      # Alloy's counter: no series until the first failure, then each later one.
+      - series: loki_process_custom_dispatcharr_packet_hook_failures_total{job="alloy",container="alloy",stack="monitoring",tier="warning",exported_container="dispatcharr",exported_stack="dispatcharr",service="dispatcharr",logstream="stderr"}
+        values: _x10 1+0x30 2+0x30
+    promql_expr_test:
+      - expr: &analysis_off sum by (alertname, tier, stack) (ALERTS{alertname="DispatcharrStreamAnalysisOff",alertstate="firing"})
+        eval_time: 5m
+        exp_samples: []
+      - expr: *analysis_off
+        eval_time: 11m
+        exp_samples:
+          - labels: '{alertname="DispatcharrStreamAnalysisOff",tier="warning",stack="dispatcharr"}'
+            value: 1
+      - expr: *analysis_off
+        eval_time: 35m
+        exp_samples: []
+      - expr: *analysis_off
+        eval_time: 42m
+        exp_samples:
+          - labels: '{alertname="DispatcharrStreamAnalysisOff",tier="warning",stack="dispatcharr"}'
+            value: 1
+      - expr: *analysis_off
+        eval_time: 65m
+        exp_samples: []

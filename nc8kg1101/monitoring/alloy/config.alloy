@@ -4,6 +4,7 @@
 // Also tails edge's Traefik access log (logstream=access, Common Log Format). Both redact keys
 // and tokens in URLs. Replaces promtail and its `logging: promtail` opt-in label.
 // hops logs --loki selects on `container` and `logstream`.
+// Also counts one Dispatcharr warning into a metric for an alert (loki.process "dispatcharr").
 
 discovery.docker "containers" {
 	host             = "unix:///var/run/docker.sock"
@@ -54,6 +55,29 @@ loki.process "redact" {
 	stage.replace {
 		expression = "(?i)(?:api_?key|apikey|nzbkey|token|x-plex-token|access_token)=([^&\"\\s]+)"
 		replace    = "REDACTED"
+	}
+
+	forward_to = [loki.process.dispatcharr.receiver]
+}
+
+// Dispatcharr turning advanced stream analysis off for a Channel after it threw (one WARNING per
+// Channel; repeats are DEBUG). Exported on Alloy's /metrics, which Prometheus scrapes (job alloy), as
+// loki_process_custom_dispatcharr_packet_hook_failures_total for DispatcharrStreamAnalysisOff
+// (prometheus/alerting-rules.yml). Kept a day after its last increase, so failures hours apart
+// still read as an increase.
+loki.process "dispatcharr" {
+	stage.match {
+		selector = "{container=\"dispatcharr\"} |~ \"WARNING .*Packet receive hook failed\""
+
+		stage.metrics {
+			metric.counter {
+				name              = "dispatcharr_packet_hook_failures_total"
+				description       = "Times Dispatcharr turned advanced stream analysis off for a Channel."
+				match_all         = true
+				action            = "inc"
+				max_idle_duration = "24h"
+			}
+		}
 	}
 
 	forward_to = [loki.write.local.receiver]

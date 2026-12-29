@@ -407,8 +407,10 @@ groups:
           summary: "{{ $labels.indexer }} VIP expires in {{ $value | humanizeDuration }}"
           description: "Renew the {{ $labels.indexer }} VIP membership."
 
-  # Live channel health from Dispatcharr's exporter plugin (job dispatcharr), which reports ffmpeg's
-  # speed only for ffmpeg-family stream profiles. The scrape failing is TargetDown's.
+  # Live channel health from Dispatcharr's exporter plugin (job dispatcharr). Its speed is media time
+  # received over wall time for the trailing 120 s, for every stream profile: it can read above 1
+  # while a join catches up, and the series disappears briefly on a switch, reconnect or timestamp
+  # jump. The scrape failing is TargetDown's.
   - name: dispatcharr
     rules:
       # Dispatcharr fails over after buffering_timeout (seconds); a channel still buffering minutes
@@ -439,6 +441,25 @@ groups:
         annotations:
           summary: "Dispatcharr channel {{ $labels.channel_name }} is running at {{ printf \"%.2f\" $value }}x real time"
           description: "Channel {{ $labels.channel_number }} ({{ $labels.channel_name }}) has been under 0.95x real time for 5 minutes; viewers are likely buffering."
+
+      # If advanced stream analysis throws, Dispatcharr turns it off for that Channel with one
+      # WARNING ("Packet receive hook failed for channel <id>"; 0.35.1's live_proxy/input/buffer.py),
+      # and the ffmpeg-speed path is off too, so the Channel has no buffering failover until it next
+      # starts. Alloy counts the line (monitoring/alloy/config.alloy). Its series first appears at
+      # 1, so a new series counts as well as an increase.
+      - alert: DispatcharrStreamAnalysisOff
+        expr: |
+          sum(increase(loki_process_custom_dispatcharr_packet_hook_failures_total[15m])) > 0
+            or sum(
+              loki_process_custom_dispatcharr_packet_hook_failures_total
+                unless loki_process_custom_dispatcharr_packet_hook_failures_total offset 15m
+            ) > 0
+        labels:
+          tier: warning
+          stack: dispatcharr
+        annotations:
+          summary: Dispatcharr switched stream analysis off for a Channel
+          description: "Dispatcharr's stream analysis failed on a Channel and turned itself off there: that Channel has no buffering failover until it next starts. Dispatcharr's log names the channel and the error (\"Packet receive hook failed\")."
 
   # The weekly Live TV Reliability Report (#375) from dispatcharr-reliability (job
   # dispatcharr-reliability); the scrape failing is TargetDown's.
@@ -472,3 +493,17 @@ groups:
         annotations:
           summary: The Live TV Reliability Report is failing to send
           description: "dispatcharr-reliability's attempts to send this week's Reliability Report have failed for an hour; its log names the error (Prometheus or Discord)."
+
+      # A Guide Source's typical Guide Reach (GLOSSARY.md; the recording rule leaves out event
+      # Channels and Channels at zero) under a day: viewers' guides run out by tomorrow. Some Guide
+      # Sources only ever publish about 40 hours ahead, so the line is a day, not the 4-day cap. A
+      # drop against its Norm is the Reliability Report's job, not an alert's.
+      - alert: DispatcharrGuideReachShort
+        expr: guide_source:dispatcharr_guide_reach_hours:median < 24
+        for: 6h
+        labels:
+          tier: warning
+          stack: dispatcharr
+        annotations:
+          summary: "Guide Source {{ $labels.guide_source }} reaches only {{ printf \"%.0f\" $value }} h ahead"
+          description: "Guide Source {{ $labels.guide_source }}'s Channels have had a typical Guide Reach under 24 hours for 6 hours. Check its status and last refresh in Dispatcharr."

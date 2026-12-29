@@ -107,9 +107,11 @@ groups:
 # live Channel is open in Dispatcharr's proxy, with its current Provider (the exporter plugin's M3U
 # account label), and is 1 or 0. Watched means at least one viewer; the others are 0 unless
 # watched. Summed at a one-minute step they are minutes (sum_over_time(rule[1w:1m])). Healthy is
-# watched, not buffering and not under 0.95x real time (DispatcharrChannelSlow's threshold); a
-# Channel whose stream profile reports no speed counts as not slow. On a backup is a Source other
-# than the Channel's first (stream_index > 0); on its next Source is its second (stream_index == 1).
+# watched, not buffering and not under 0.95x real time (DispatcharrChannelSlow's threshold). Speed
+# is media time received over wall time for the trailing 120 s, for every stream profile; it can
+# read above 1 while a join catches up, and its series disappears briefly on a switch, reconnect or
+# timestamp jump, when the Channel counts as not slow. On a backup is a Source other than the
+# Channel's first (stream_index > 0); on its next Source is its second (stream_index == 1).
 - name: dispatcharr_reliability
   interval: 1m
   rules:
