@@ -12,18 +12,24 @@
 #
 # Stream profile "ffmpeg remux (fast)", command ffmpeg. A remux: video copied, audio normalised to
 # AC3 for clients that choke on other codecs, subtitle and data streams dropped (they stall ffmpeg),
-# probing cut to about a second. ffmpeg reports its speed, so Dispatcharr can see a stream fall
-# behind real time and fail over; passthrough (Proxy) reports none. Parameters:
+# probing cut to about a second. Up to 0.34 ffmpeg's reported speed was what let Dispatcharr see a
+# stream fall behind real time and fail over, and passthrough (Proxy) reported none; from 0.35
+# advanced stream analysis (Settings > Proxy, below) measures the incoming stream itself. Parameters:
 #   -fflags +discardcorrupt+genpts+nobuffer -probesize 1000000 -analyzeduration 1000000
 #   -user_agent {userAgent} -i {streamUrl} -map 0 -sn -dn -c:v copy -c:a ac3
 #   -mpegts_flags +pat_pmt_at_frames+resend_headers+initial_discontinuity -f mpegts pipe:1
 # Settings > Stream: default_stream_profile is that profile. Channels use the default unless set
 # otherwise; Proxy stays a per-channel override for a channel whose zap time is too long (it then
-# loses buffering failover).
+# lost buffering failover up to 0.34; whether it still does is to confirm, #409).
 #
 # Settings > Proxy (starting values, tuned after the first crowded event):
-#   new_client_behind_seconds 10  late joiners start behind the live edge, with a buffer
-#   buffering_speed 1.0           below real time counts as buffering
+#   advanced_stream_analysis on   the default from 0.35; a missing key reads as on. Speed is media
+#                                 time received over wall time for the last 120 s, read from the
+#                                 stream's timestamps. Applies the next time a channel starts.
+#   new_client_behind_seconds 10  late joiners start behind the live edge, with a buffer; also the
+#                                 buffering budget: a channel counts as buffering once the stream
+#                                 has fallen this far behind and stayed there for a second
+#   buffering_speed 1.0           colours the speed badge only; no longer the buffering trip line
 #   buffering_timeout 20          only sustained buffering fails over
 #   stream_startup_timeout 20     covers ffmpeg's probe at tune-in (default 8)
 #   connection_timeout 10         Stream Idle Timeout: upstream silence before failover
@@ -56,6 +62,9 @@ services:
       service: baseline
     image: ghcr.io/dispatcharr/dispatcharr:0.35.1@sha256:0885574e929b77e7b7d2f5ab9715b0b731dc84757411a9543aeb6acef35673f5
     container_name: dispatcharr
+    # The embedded Postgres fails with "could not resize shared memory segment" on Docker's 64MB
+    # default; upstream's own compose sets this from 0.35.1. Inside the memory limit below.
+    shm_size: 256mb
     # The all-in-one entrypoint starts as root: it owns /data to its user, then starts
     # Postgres, Redis, nginx, uwsgi and celery as its user. It needs these to do so, and KILL to stop
     # them on shutdown: without it the stop ends in SIGKILL and Postgres shuts down uncleanly.

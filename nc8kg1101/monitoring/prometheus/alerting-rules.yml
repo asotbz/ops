@@ -423,7 +423,9 @@ groups:
           summary: "Dispatcharr channel {{ $labels.channel_name }} is buffering"
           description: "Channel {{ $labels.channel_number }} ({{ $labels.channel_name }}) has been buffering for 3 minutes; Dispatcharr's own failover has not recovered it."
 
-      # Degradation under Dispatcharr's own buffering_speed (1.0) that its failover has not acted on.
+      # Sustained delivery under real time that Dispatcharr's failover has not acted on. From 0.35 the
+      # speed is a 120 s window and buffering trips on the New Client Buffer, so this overlaps
+      # DispatcharrChannelBuffering; threshold under review with data, #409.
       # The speed series has no channel_name; it comes from the stream's metadata.
       - alert: DispatcharrChannelSlow
         expr: |
