@@ -5,7 +5,7 @@ services:
     extends:
       file: ../../_baseline.yaml
       service: baseline
-    image: lscr.io/linuxserver/nzbhydra2:9.3.3@sha256:924939b98fe18398f306e69f0a123f4fb92dd3651a8aef1a1d7b5d78d7b6c197
+    image: lscr.io/linuxserver/nzbhydra2:9.6.0@sha256:d56e7f3d8346ff5a9f21bcc5c7bf958264c3454cd88648a850846e7f25309b31
     container_name: nzbhydra2
     # Runs as the owner of nzbhydra2_config, so no caps. The LSIO image's s6 service always switches
     # to its own user, which a non-root container cannot, so this skips s6 and starts the wrapper
