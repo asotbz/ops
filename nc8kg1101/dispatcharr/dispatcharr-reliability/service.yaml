@@ -41,6 +41,8 @@ services:
       GRAFANA_URL: ${GRAFANA_URL}
       # The Host's zone: the report covers Monday 00:00 to Sunday 24:00 and is sent Monday 08:00.
       TZ: Etc/UTC
+      # Measurement Breaks (GLOSSARY.md), `;`-separated: Norms use only the weeks after the latest.
+      MEASUREMENT_BREAKS: "2026-12-29=Dispatcharr 0.35 stream analysis"
     labels:
       # Alert Tier (GLOSSARY.md): critical | warning | info
       tier: warning
