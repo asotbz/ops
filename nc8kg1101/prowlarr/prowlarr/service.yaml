@@ -6,7 +6,7 @@ services:
     extends:
       file: ../../_baseline.yaml
       service: baseline
-    image: ghcr.io/home-operations/prowlarr:2.7.0@sha256:fcf7498692f97698ea8b8f7078a0f81120a16e7354e4c232b5e3810e3e783dff
+    image: ghcr.io/home-operations/prowlarr:3.2.1@sha256:7c632a95c5a5d131c7df5a448eb022b7d4c0634836bea2196efae24fbdce16dc
     container_name: prowlarr
     # The owner of the files in prowlarr_config, carried over from Portainer.
     user: ${PROWLARR_UID}:${PROWLARR_GID}

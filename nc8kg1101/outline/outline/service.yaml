@@ -6,7 +6,7 @@ services:
     extends:
       file: ../../_baseline.yaml
       service: baseline
-    image: outlinewiki/outline:1.10.1@sha256:832051f039b446c87aa23929cf92c00980c66aaa2d744d118c48c016ec816ad8
+    image: outlinewiki/outline:1.14.1@sha256:72281a2664d5128729f28c649595a3f32e3910db272b5c97da3389e759958c87
     container_name: outline
     # The owner of the files in outline_data, carried over from Portainer.
     user: ${OUTLINE_UID}:${OUTLINE_GID}

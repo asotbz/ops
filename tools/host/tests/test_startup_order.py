@@ -46,7 +46,9 @@ def test_the_unit_passes_systemd_analyze_verify(tmp_path):
     unit = tmp_path / UNIT.name
     unit.write_text(UNIT.read_text().replace(SCRIPT, str(stub)))
     result = subprocess.run(["systemd-analyze", "verify", str(unit)], capture_output=True, text=True)
-    assert result.returncode == 0 and not result.stderr.strip(), result.stderr
+    # verify also loads the units this one pulls in and prints their warnings; only this unit's own count.
+    own = [line for line in result.stderr.splitlines() if UNIT.name in line]
+    assert result.returncode == 0 and not own, result.stderr
 
 
 def declared_services():

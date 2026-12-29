@@ -17,6 +17,12 @@
       "description": "The setup-agent-skills wrapper's own PR, apart from the repo-ci group the preset puts every Repo Tooling tag in",
       "matchFileNames": ["tools/agent-skills/setup-agent-skills"],
       "groupName": "Repo Tooling agent-skills"
+    },
+    {
+      "description": "Postgres stays below 19: the IdP supports 14 to 18, and a major needs a migration PR of its own (the 18+ image moves the data directory), never a tag bump",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "allowedVersions": "/^(1[0-8])\\./"
     }
   ],
   "customManagers": [

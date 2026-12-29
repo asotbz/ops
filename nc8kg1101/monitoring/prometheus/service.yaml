@@ -4,7 +4,7 @@ services:
     extends:
       file: ../../_baseline.yaml
       service: baseline
-    image: prom/prometheus:v3.15.1@sha256:fa3302279710be2f21a8301ec17a8b4f2301fd829bd113839b3b6b02b6f191a2
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
     container_name: prometheus
     # Root, as under Portainer, which wrote the existing TSDB as root into the image's nobody-owned
     # /prometheus; DAC_OVERRIDE lets root keep writing there after cap_drop: [ALL]. Dropping both
@@ -98,7 +98,7 @@ services:
     extends:
       file: ../../_baseline.yaml
       service: baseline
-    image: python:3.14.8-alpine3.24@sha256:f6a589d43c42b9e7f7dc67a12d37132491f362859a5d750607710cc56da3bc72
+    image: python:3.15.3-alpine3.24@sha256:8dd93c7c85ffa0a934cdbc771f47a0ed90866abb0a0a06ecc3a158764db1d9f1
     container_name: dependencies-render
     deploy:
       resources:
