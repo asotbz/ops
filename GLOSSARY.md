@@ -101,6 +101,10 @@ _Avoid_: Show, program (those recur), PPV (one kind of Event)
 A supplier of program-guide data for Channels, either a Provider or a free third party. It is an External Dependency. Without it a Channel still plays, but viewers cannot see what is on.
 _Avoid_: EPG (the format, not the supplier)
 
+**Guide Reach**:
+How far ahead of now a Channel's guide data extends. A Channel with a Guide Source but no upcoming programs has a Guide Reach of zero.
+_Avoid_: Guide coverage, guide days, lookahead
+
 ## Custom code
 
 **Custom Component**:
@@ -174,6 +178,14 @@ A lower-urgency notification delivered to a chat channel for review at leisure, 
 **Reliability Report**:
 A scheduled summary of how reliable a Service and its External Dependencies were over a period: the data first, then the actions it suggests. It has its own chat channel, and it is sent because the period ended, not because something went wrong.
 _Avoid_: Digest (that one reacts to failures), weekly digest, status report
+
+**Norm**:
+A figure's usual value over the preceding four weeks, which a Reliability Report compares the current week against.
+_Avoid_: Baseline (that is the settings every Service must carry), average, trend
+
+**Measurement Break**:
+A date from which a figure is measured differently, so periods on either side of it cannot be compared. A Norm uses only the weeks after the latest one. An upgrade is not a Measurement Break unless it changes what a figure means.
+_Avoid_: Baseline reset, detector change
 
 **Heartbeat**:
 A continuous "still alive" signal sent off-Host, whose absence is itself the alarm.

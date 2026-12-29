@@ -731,3 +731,46 @@ tests:
         exp_samples:
           - labels: 'guide_source:dispatcharr_refresh_error:bool{guide_source="free"}'
             value: 1
+
+  - name: A Guide Source's typical reach is the median over its non-event Channels with a reach above zero
+    interval: 1m
+    input_series:
+      - series: dispatcharr_reliability_channel_info{job="dispatcharr-reliability",channel_uuid="u1",channel_number="1",channel_name="One",channel_group="G",event="0"}
+        values: 1
+      - series: dispatcharr_reliability_channel_info{job="dispatcharr-reliability",channel_uuid="u2",channel_number="2",channel_name="Two",channel_group="G",event="0"}
+        values: 1
+      - series: dispatcharr_reliability_channel_info{job="dispatcharr-reliability",channel_uuid="u3",channel_number="3",channel_name="Three",channel_group="G",event="0"}
+        values: 1
+      - series: dispatcharr_reliability_channel_info{job="dispatcharr-reliability",channel_uuid="u4",channel_number="2001",channel_name="PPV 01",channel_group="PPV",event="1"}
+        values: 1
+      - series: dispatcharr_reliability_channel_info{job="dispatcharr-reliability",channel_uuid="u5",channel_number="5",channel_name="Five",channel_group="G",event="0"}
+        values: 1
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u1",guide_source="prov-a"}
+        values: 96
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u2",guide_source="prov-a"}
+        values: 90
+      # No upcoming programs: counted apart, not in the typical reach.
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u3",guide_source="prov-a"}
+        values: 0
+      # An event Channel's guide covers only its Event.
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u4",guide_source="prov-a"}
+        values: 10
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u5",guide_source="free"}
+        values: 0
+      # Mostly at zero: the typical reach is that of the Channels that have one, not zero.
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u6",guide_source="short"}
+        values: 40
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u7",guide_source="short"}
+        values: 0
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u8",guide_source="short"}
+        values: 0
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u9",guide_source="short"}
+        values: 0
+    promql_expr_test:
+      - expr: guide_source:dispatcharr_guide_reach_hours:median
+        eval_time: 0m
+        exp_samples:
+          - labels: 'guide_source:dispatcharr_guide_reach_hours:median{guide_source="prov-a"}'
+            value: 93
+          - labels: 'guide_source:dispatcharr_guide_reach_hours:median{guide_source="short"}'
+            value: 40
