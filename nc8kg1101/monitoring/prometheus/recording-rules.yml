@@ -200,3 +200,13 @@ groups:
     expr: min by (provider) (dispatcharr_reliability_provider_expiry_timestamp_seconds)
   - record: guide_source:dispatcharr_refresh_error:bool
     expr: max by (guide_source) (dispatcharr_reliability_guide_source_status{status="error"})
+  # A Guide Source's typical Guide Reach (GLOSSARY.md): the median over its Channels with a reach
+  # above zero. Event Channels are left out, since their guide covers only their Event. The
+  # Reliability Report compares its weekly low with its Norm.
+  - record: guide_source:dispatcharr_guide_reach_hours:median
+    expr: |
+      quantile by (guide_source) (
+        0.5,
+        dispatcharr_reliability_channel_guide_reach_hours > 0
+        unless on (channel_uuid) dispatcharr_reliability_channel_info{event="1"}
+      )
