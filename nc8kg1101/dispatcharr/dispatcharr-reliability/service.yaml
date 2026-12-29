@@ -10,14 +10,14 @@ services:
     extends:
       file: ../../_baseline.yaml
       service: baseline
-    image: ghcr.io/jbruns/dispatcharr-reliability:0.2.0@sha256:0fef0c426559576273b9719d9a341e135f76e9206af6e943dc9763a2da7f8c8e
+    image: ghcr.io/jbruns/dispatcharr-reliability:0.3.0@sha256:853d52adb15b507826b1d45c6c5c2f17b5d625f15638ae952af3651eb6ed4ef9
     container_name: dispatcharr-reliability
     deploy:
       resources:
         limits:
-          # A refresh parses every stream, the guide data and a three-day guide grid while the last
-          # snapshot is still held; at 128M that hit the limit and the kernel killed it on a large
-          # guide (41 restarts). Revisit once the component holds less during a refresh.
+          # 0.2.0 held the whole guide during a refresh and was killed at 128M (41 restarts). From
+          # 0.3.0 a refresh holds memory in proportion to the Channels, not the guide. Lower this
+          # once process_resident_memory_max_bytes shows a peak well under it (#409).
           memory: 256M
     read_only: true
     healthcheck:
