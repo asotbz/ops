@@ -193,6 +193,17 @@ groups:
         )
         or dispatcharr_reliability_events_total
       ) > 0
+  # Seconds spent buffering before a buffering failover, per minute and per series, counted the
+  # same way.
+  - record: dispatcharr:failover_buffering_seconds:increase1m
+    expr: |
+      (
+        (
+          dispatcharr_reliability_failover_buffering_seconds_total
+          - last_over_time(dispatcharr_reliability_failover_buffering_seconds_total[1h] offset 1m) >= 0
+        )
+        or dispatcharr_reliability_failover_buffering_seconds_total
+      ) > 0
   # Provider and Guide Source catalogue figures from dispatcharr-reliability's API reads.
   - record: provider:dispatcharr_refresh_error:bool
     expr: max by (provider) (dispatcharr_reliability_provider_status{status="error"})

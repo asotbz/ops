@@ -695,6 +695,32 @@ tests:
         eval_time: 15m
         exp_samples: []
 
+  - name: Dispatcharr buffering seconds before failover per minute survive new series and receiver restarts
+    interval: 1m
+    input_series:
+      # Born at 2m with 12.5 s; 30 s more at 4m; the receiver restarts at 6m (counter back to 8 s).
+      - series: dispatcharr_reliability_failover_buffering_seconds_total{job="dispatcharr-reliability",provider="prov-a",channel_uuid="u1",channel_name="One"}
+        values: _ _ 12.5 12.5 42.5 42.5 8 8
+    promql_expr_test:
+      - expr: dispatcharr:failover_buffering_seconds:increase1m
+        eval_time: 2m
+        exp_samples:
+          - labels: 'dispatcharr:failover_buffering_seconds:increase1m{job="dispatcharr-reliability",provider="prov-a",channel_uuid="u1",channel_name="One"}'
+            value: 12.5
+      - expr: dispatcharr:failover_buffering_seconds:increase1m
+        eval_time: 3m
+        exp_samples: []
+      - expr: dispatcharr:failover_buffering_seconds:increase1m
+        eval_time: 4m
+        exp_samples:
+          - labels: 'dispatcharr:failover_buffering_seconds:increase1m{job="dispatcharr-reliability",provider="prov-a",channel_uuid="u1",channel_name="One"}'
+            value: 30
+      - expr: dispatcharr:failover_buffering_seconds:increase1m
+        eval_time: 6m
+        exp_samples:
+          - labels: 'dispatcharr:failover_buffering_seconds:increase1m{job="dispatcharr-reliability",provider="prov-a",channel_uuid="u1",channel_name="One"}'
+            value: 8
+
   - name: Dispatcharr Provider and Guide Source catalogue rules drop the component's job labels
     interval: 1m
     input_series:

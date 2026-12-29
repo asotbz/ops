@@ -10,9 +10,32 @@ What runs on the Host itself, outside Docker. doco-cd does not deploy any of it 
 - `startup-order.service`: the systemd unit that runs it. Installed at `/etc/systemd/system/startup-order.service`;
   the script is at `/usr/local/bin/startup-order.sh`, its state and logs in `/var/lib/startup-order/`.
 
+## Host baseline
+
+The Host is a KVM guest running AlmaLinux 10, upgraded in place from AlmaLinux 9 with ELevate. Nothing here is
+declared state: the Operator keeps it by hand.
+
+- **Packages**: a Minimal Install plus Docker Engine, `fail2ban-server` with `fail2ban-firewalld`, and a few shell
+  tools. No `git`, `sops`, `restic` or `sqlite` on the Host: doco-cd and stack-back bring their own. EPEL is enabled
+  only for fail2ban and `htop`.
+- **Docker firewall backend**: iptables with firewalld. On AlmaLinux 10 its kernel modules (`ip_set`, `xt_set`,
+  `nft_compat`, `br_netfilter`) live in `kernel-modules-extra`, which `iptables-nft` pulls in; `iptables-nft` is
+  marked as installed by hand so nothing removes it. Without them Docker cannot set up container networking.
+- **SSH**: keys only, no root login (`/etc/ssh/sshd_config.d/40-keys-only.conf`). fail2ban bans repeat offenders
+  through firewalld and sends no mail.
+- **firewalld**: the public zone allows `ssh`, `http` and `https`. The `docker` zone and the `docker-forwarding`
+  policy are Docker's own.
+- **Provider firewall**: active in front of the Host, with the `host-ingress` policy: inbound TCP 22, 80 and 443,
+  ICMP and ICMPv6. It does not track UDP, so replies need a rule by source port; DNS (53), NTP (123) and the
+  WireGuard tunnel (51820) have one. A Service that speaks any other UDP protocol, or publishes a new port, needs a
+  rule there first. The provider's own policy drops outgoing SMTP (25, 465, 587).
+- **Network**: one static NetworkManager keyfile profile for `eth0`; cloud-init is not installed.
+- **Snapshots**: a provider snapshot is taken only before a risky change to the Host and deleted once the change
+  is verified. It is not a Backup ([ADR 0010](../docs/adr/0010-restic-is-the-only-backup.md)).
+
 ## How it runs
 
-The Host is AlmaLinux 9 (systemd 252) with Docker Engine as `docker.service`. The unit is ordered after
+The Host is AlmaLinux 10 (systemd 257) with Docker Engine as `docker.service`. The unit is ordered after
 `docker.service` and only `Wants=` it, so:
 
 - At boot, once Docker is up, `ExecStart` runs `startup-order.sh start`, which leaves `run` in the background and
