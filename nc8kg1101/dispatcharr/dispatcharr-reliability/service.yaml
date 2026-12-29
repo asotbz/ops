@@ -10,7 +10,7 @@ services:
     extends:
       file: ../../_baseline.yaml
       service: baseline
-    image: ghcr.io/jbruns/dispatcharr-reliability:0.3.0@sha256:853d52adb15b507826b1d45c6c5c2f17b5d625f15638ae952af3651eb6ed4ef9
+    image: ghcr.io/jbruns/dispatcharr-reliability:0.4.0@sha256:9ebb10155dbc4381a6c1d1e60ea32b6db407e59f76800f2b2b0cf557184d80f6
     container_name: dispatcharr-reliability
     deploy:
       resources:
