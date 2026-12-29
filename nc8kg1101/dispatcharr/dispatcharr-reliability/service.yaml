@@ -15,8 +15,10 @@ services:
     deploy:
       resources:
         limits:
-          # Initial allowance for a stdlib process holding one inventory snapshot; revisit after 30 days.
-          memory: 128M
+          # A refresh parses every stream, the guide data and a three-day guide grid while the last
+          # snapshot is still held; at 128M that hit the limit and the kernel killed it on a large
+          # guide (41 restarts). Revisit once the component holds less during a refresh.
+          memory: 256M
     read_only: true
     healthcheck:
       test: ["CMD", "/usr/bin/python3", "-m", "dispatcharr_reliability", "healthcheck"]
