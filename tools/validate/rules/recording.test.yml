@@ -757,9 +757,20 @@ tests:
         values: 10
       - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u5",guide_source="free"}
         values: 0
+      # Mostly at zero: the typical reach is that of the Channels that have one, not zero.
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u6",guide_source="short"}
+        values: 40
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u7",guide_source="short"}
+        values: 0
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u8",guide_source="short"}
+        values: 0
+      - series: dispatcharr_reliability_channel_guide_reach_hours{job="dispatcharr-reliability",channel_uuid="u9",guide_source="short"}
+        values: 0
     promql_expr_test:
       - expr: guide_source:dispatcharr_guide_reach_hours:median
         eval_time: 0m
         exp_samples:
           - labels: 'guide_source:dispatcharr_guide_reach_hours:median{guide_source="prov-a"}'
             value: 93
+          - labels: 'guide_source:dispatcharr_guide_reach_hours:median{guide_source="short"}'
+            value: 40
